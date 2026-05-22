@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberShield: Threat Defender</title>
+    <!-- Google Fonts: Orbitron for headers/tech, Roboto for body content -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background grid & scanline overlay -->
+    <div class="cyber-overlay"></div>
+    <div class="cyber-grid"></div>
+
+    <!-- Audio toggle indicator (top right) -->
+    <div class="audio-panel">
+        <button id="toggle-audio-btn" class="audio-btn" aria-label="Toggle Sound">
+            <svg class="icon" viewBox="0 0 24 24" width="20" height="20">
+                <path fill="currentColor" d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.85 14,18.71V20.77C18,19.86 21,16.28 21,12C21,7.72 18,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.77 16.5,12M3,9V15H7L12,20V4L7,9H3Z" />
+            </svg>
+            <span id="audio-status-txt">AUDIO: ON</span>
+        </button>
+    </div>
+
+    <!-- Main HUD (Visible when inside a game module or level selector) -->
+    <header class="hud-header hidden" id="hud-header">
+        <div class="hud-brand">
+            <span class="hud-logo-glitch" data-text="CYBERSHIELD">CYBERSHIELD</span>
+            <span class="hud-divider">::</span>
+            <span class="hud-screen-title" id="hud-title">COMMAND CENTER</span>
+        </div>
+        <div class="hud-stats">
+            <div class="hud-stat integrity-container">
+                <div class="hud-stat-label">SYSTEM INTEGRITY</div>
+                <div class="hud-stat-value-row">
+                    <div class="integrity-bar-bg">
+                        <div class="integrity-bar" id="hud-integrity-bar" style="width: 100%;"></div>
+                    </div>
+                    <span class="hud-stat-num text-success" id="hud-integrity-val">100%</span>
+                </div>
+            </div>
+            <div class="hud-stat score-container">
+                <div class="hud-stat-label">THREAT SCORE</div>
+                <span class="hud-stat-num text-cyan" id="hud-score-val">00000</span>
+            </div>
+            <button id="hud-quit-btn" class="btn btn-red btn-sm">ABORT MISSION</button>
+        </div>
+    </header>
+
+    <main class="app-container">
+        <!-- 1. LANDING SCREEN -->
+        <section class="screen view-landing" id="screen-landing">
+            <div class="landing-hero">
+                <div class="logo-box">
+                    <h1 class="logo-title">CYBERSHIELD</h1>
+                    <p class="logo-subtitle">THREAT DEFENDER // VERSION 1.0.4</p>
+                </div>
+                <div class="terminal-mock">
+                    <div class="terminal-header">
+                        <span class="terminal-dot red"></span>
+                        <span class="terminal-dot yellow"></span>
+                        <span class="terminal-dot green"></span>
+                        <span class="terminal-title">system_log.sh</span>
+                    </div>
+                    <div class="terminal-body" id="landing-terminal-body">
+                        <p class="terminal-line text-cyan">> initializing security protocols...</p>
+                        <p class="terminal-line text-success">> firewall status: ACTIVE</p>
+                        <p class="terminal-line text-warning">> scanning network for intrusion vectors...</p>
+                        <p class="terminal-line text-danger">> WARNING: Phishing activity detected on subnet 10.0.4.x</p>
+                        <p class="terminal-line">> cyber threat level: ELEVATED</p>
+                        <p class="terminal-line text-cyan">> click 'START MISSION' to deploy defense countermeasures.</p>
+                    </div>
+                </div>
+                <div class="landing-buttons">
+                    <button class="btn btn-primary btn-lg" id="landing-start-btn">
+                        START MISSION
+                        <svg viewBox="0 0 24 24" width="20" height="20" class="btn-icon">
+                            <path fill="currentColor" d="M8,5.14V19.14L19,12.14L8,5.14Z" />
+                        </svg>
+                    </button>
+                    <button class="btn btn-secondary btn-lg" id="landing-library-btn">
+                        SECURITY ARCHIVE
+                        <svg viewBox="0 0 24 24" width="20" height="20" class="btn-icon">
+                            <path fill="currentColor" d="M19,2H14V5H10V2H5C3.89,2 3,2.89 3,4V20A2,2 0 0,0 5,22H19A2,2 0 0,0 21,20V4C21,2.89 20.1,2 19,2M19,20H5V4H7V7H17V4H19V20M11,10H13V12H15V14H13V16H11V14H9V12H11V10Z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. COMMAND CENTER (LEVEL SELECTOR) -->
+        <section class="screen view-select hidden" id="screen-select">
+            <div class="select-header">
+                <h2>ACTIVE THREAT VECTORS</h2>
+                <p>Select a vector below to deploy security protocols and mitigate threats.</p>
+            </div>
+            
+            <div class="level-grid">
+                <!-- Level 1: Phishing -->
+                <div class="level-card" id="card-phishing">
+                    <div class="level-card-glow"></div>
+                    <div class="level-icon-wrapper text-cyan">
+                        <svg viewBox="0 0 24 24" width="40" height="40">
+                            <path fill="currentColor" d="M20,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6A2,2 0 0,0 20,4M20,18H4V8L12,13L20,8V18M20,6L12,11L4,6V6H20V6Z" />
+                        </svg>
+                    </div>
+                    <div class="level-badge status-unsolved" id="badge-phishing">UNMITIGATED</div>
+                    <h3>Vector 01: Phishing Scan</h3>
+                    <p>Analyze suspicious corporate emails. Detect spoofing, fake URLs, and payload indicators to separate clean communications from cyber attacks.</p>
+                    <div class="level-meta">
+                        <span>DIFFICULTY: <strong class="text-success">EASY</strong></span>
+                        <span>XP: <strong>500</strong></span>
+                    </div>
+                    <button class="btn btn-primary btn-block select-deploy-btn" data-level="phishing">DEPLOY PHISH-SHIELD</button>
+                </div>
+
+                <!-- Level 2: Firewall -->
+                <div class="level-card" id="card-firewall">
+                    <div class="level-card-glow"></div>
+                    <div class="level-icon-wrapper text-purple">
+                        <svg viewBox="0 0 24 24" width="40" height="40">
+                            <path fill="currentColor" d="M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,11.9L17,16.9L15.6,18.3L12,14.7L8.4,18.3L7,16.9L12,11.9M12,5C13.1,5 14,5.9 14,7C14,8.1 13.1,9 12,9C10.9,9 10,8.1 10,7C10,5.9 10.9,5 12,5Z" />
+                        </svg>
+                    </div>
+                    <div class="level-badge status-unsolved" id="badge-firewall">UNMITIGATED</div>
+                    <h3>Vector 02: Firewall Grid</h3>
+                    <p>Manage network rules on a routing firewall. Filter inbound packets (HTTP, SSH, FTP, SMTP) and block malicious IPs before they compromise internal servers.</p>
+                    <div class="level-meta">
+                        <span>DIFFICULTY: <strong class="text-warning">MEDIUM</strong></span>
+                        <span>XP: <strong>800</strong></span>
+                    </div>
+                    <button class="btn btn-primary btn-block select-deploy-btn" data-level="firewall">DEPLOY FIREWALL</button>
+                </div>
+
+                <!-- Level 3: Passwords -->
+                <div class="level-card" id="card-passwords">
+                    <div class="level-card-glow"></div>
+                    <div class="level-icon-wrapper text-warning">
+                        <svg viewBox="0 0 24 24" width="40" height="40">
+                            <path fill="currentColor" d="M18,8H17V6A5,5 0 0,0 7,6V8H6A2,2 0 0,0 4,10V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V10A2,2 0 0,0 18,8M9,6A3,3 0 0,1 15,6V8H9V6M18,20H6V10H18V20M12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17A2,2 0 0,0 14,15A2,2 0 0,0 12,13Z" />
+                        </svg>
+                    </div>
+                    <div class="level-badge status-unsolved" id="badge-passwords">UNMITIGATED</div>
+                    <h3>Vector 03: Password Sentinel</h3>
+                    <p>Test password entropy with brute-force crack-time estimation, and exploit weak administrative credentials via OSINT clues to understand credentials security.</p>
+                    <div class="level-meta">
+                        <span>DIFFICULTY: <strong class="text-warning">MEDIUM</strong></span>
+                        <span>XP: <strong>600</strong></span>
+                    </div>
+                    <button class="btn btn-primary btn-block select-deploy-btn" data-level="passwords">DEPLOY SENTINEL</button>
+                </div>
+
+                <!-- Level 4: Social Engineering -->
+                <div class="level-card" id="card-social">
+                    <div class="level-card-glow"></div>
+                    <div class="level-icon-wrapper text-danger">
+                        <svg viewBox="0 0 24 24" width="40" height="40">
+                            <path fill="currentColor" d="M12,12C14.21,12 16,10.21 16,8C16,5.79 14.21,4 12,4C9.79,4 8,5.79 8,8C8,10.21 9.79,12 12,12M12,14C9.33,14 4,15.33 4,18V20H20V18C20,15.33 14.67,14 12,14Z" />
+                        </svg>
+                    </div>
+                    <div class="level-badge status-unsolved" id="badge-social">UNMITIGATED</div>
+                    <h3>Vector 04: Social Eng. Chat</h3>
+                    <p>Moderate real-time communications with employees, partners, and external contacts. Sniff out impersonators, baiters, and pretexting traps before clicking links or giving access.</p>
+                    <div class="level-meta">
+                        <span>DIFFICULTY: <strong class="text-danger">HARD</strong></span>
+                        <span>XP: <strong>1000</strong></span>
+                    </div>
+                    <button class="btn btn-primary btn-block select-deploy-btn" data-level="social">DEPLOY AGENT-X</button>
+                </div>
+            </div>
+
+            <!-- Footer options -->
+            <div class="select-footer">
+                <button class="btn btn-secondary" id="select-back-btn">RETURN TO ROOT</button>
+                <button class="btn btn-cyan hidden" id="select-certificate-btn">GENERATE DEFENDER CERTIFICATE</button>
+            </div>
+        </section>
+
+        <!-- 3. PHISHING LEVEL -->
+        <section class="screen view-game view-phishing hidden" id="screen-phishing">
+            <div class="phishing-workspace">
+                <!-- Sidebar folders -->
+                <div class="email-sidebar">
+                    <div class="sidebar-header">NovaMail SOC v2.1</div>
+                    <ul class="sidebar-folders">
+                        <li class="active">
+                            Inbox
+                            <span class="badge badge-cyan" id="phishing-inbox-count">3</span>
+                        </li>
+                        <li>Spam</li>
+                        <li>Sent</li>
+                        <li>Deleted</li>
+                    </ul>
+                    <div class="sidebar-instructions">
+                        <h4>Instructions</h4>
+                        <p>Analyze each email. Check the sender's address, links (hover over them), and suspicious attachments. Decide if it's safe or a phishing attempt.</p>
+                    </div>
+                </div>
+
+                <!-- Inbox Mail list -->
+                <div class="email-list-panel">
+                    <div class="panel-header">Select Email to Audit</div>
+                    <div class="email-list" id="phishing-email-list">
+                        <!-- Dynamic items -->
+                    </div>
+                </div>
+
+                <!-- Email Content Area -->
+                <div class="email-reader-panel" id="phishing-reader">
+                    <div class="reader-empty" id="phishing-reader-empty">
+                        <svg viewBox="0 0 24 24" width="48" height="48" class="text-muted">
+                            <path fill="currentColor" d="M20,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6A2,2 0 0,0 20,4M20,18H4V8L12,13L20,8V18M20,6L12,11L4,6V6H20V6Z" />
+                        </svg>
+                        <p>Select an email from the left list to audit headers and links.</p>
+                    </div>
+                    <div class="reader-content hidden" id="phishing-reader-content">
+                        <div class="email-header-fields">
+                            <div class="header-field">
+                                <span class="field-label">Subject:</span>
+                                <span class="field-val" id="email-subject">Urgent: Account verification required</span>
+                            </div>
+                            <div class="header-field">
+                                <span class="field-label">From:</span>
+                                <span class="field-val clickable" id="email-from" title="Click to view full security header">security@microsoft-support-team.com</span>
+                            </div>
+                            <div class="header-field">
+                                <span class="field-label">Date:</span>
+                                <span class="field-val" id="email-date">May 22, 2026 14:32:11</span>
+                            </div>
+                            <div class="header-field border-top">
+                                <span class="field-label">To:</span>
+                                <span class="field-val">analyst.nova@novacorp.com</span>
+                            </div>
+                        </div>
+
+                        <!-- Full header inspection toggleable panel -->
+                        <div class="security-headers-panel hidden" id="email-headers-inspect">
+                            <div class="security-headers-header">
+                                <span>Security Header Info</span>
+                                <button class="btn-close-sm" id="close-header-btn">&times;</button>
+                            </div>
+                            <div class="security-headers-body" id="email-headers-body">
+                                <!-- Dynamic headers -->
+                            </div>
+                        </div>
+
+                        <!-- Email body -->
+                        <div class="email-body-content" id="email-body">
+                            <!-- Dynamic body content -->
+                        </div>
+
+                        <!-- Action footer -->
+                        <div class="email-actions-footer">
+                            <button class="btn btn-success" id="phish-trust-btn">
+                                MARK SAFE & ALLOW
+                                <svg viewBox="0 0 24 24" width="16" height="16" class="btn-icon-right"><path fill="currentColor" d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z" /></svg>
+                            </button>
+                            <button class="btn btn-danger" id="phish-report-btn">
+                                REPORT PHISHING
+                                <svg viewBox="0 0 24 24" width="16" height="16" class="btn-icon-right"><path fill="currentColor" d="M12.83,5.14L12.44,3.22C12.15,1.79 10.9,0.75 9.45,0.75H3C1.62,0.75 0.5,1.87 0.5,3.25V21.25C0.5,22.63 1.62,23.75 3,23.75H5V14.75H9.67L10.06,16.67C10.35,18.1 11.6,19.14 13.05,19.14H21C22.38,19.14 23.5,18.02 23.5,16.64V7.14C23.5,5.76 22.38,4.64 21,4.64H13.55C13.25,4.64 12.95,4.81 12.83,5.14Z" /></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. FIREWALL LEVEL -->
+        <section class="screen view-game view-firewall hidden" id="screen-firewall">
+            <div class="firewall-layout">
+                <!-- Control Panel (Left) -->
+                <div class="fw-controls">
+                    <h3>Firewall Rule Configuration</h3>
+                    <p class="fw-hint text-cyan">Configure filters to let valid packets (Green) reach LAN, and block attack packets (Red/Glitchy).</p>
+                    
+                    <div class="fw-rules-box">
+                        <h4>Protocol Filters</h4>
+                        <div class="fw-rule-row">
+                            <label class="switch">
+                                <input type="checkbox" id="fw-rule-http" checked>
+                                <span class="slider"></span>
+                            </label>
+                            <div class="fw-rule-info">
+                                <span class="fw-port">Port 80 (HTTP)</span>
+                                <span class="fw-desc">Allow website traffic (Web Server)</span>
+                            </div>
+                        </div>
+
+                        <div class="fw-rule-row">
+                            <label class="switch">
+                                <input type="checkbox" id="fw-rule-ssh">
+                                <span class="slider"></span>
+                            </label>
+                            <div class="fw-rule-info">
+                                <span class="fw-port">Port 22 (SSH)</span>
+                                <span class="fw-desc">Secure shell remote terminal (Secure Host)</span>
+                            </div>
+                        </div>
+
+                        <div class="fw-rule-row">
+                            <label class="switch">
+                                <input type="checkbox" id="fw-rule-ftp" checked>
+                                <span class="slider"></span>
+                            </label>
+                            <div class="fw-rule-info">
+                                <span class="fw-port">Port 21 (FTP)</span>
+                                <span class="fw-desc">Legacy file transfers - Unencrypted!</span>
+                            </div>
+                        </div>
+
+                        <div class="fw-rule-row">
+                            <label class="switch">
+                                <input type="checkbox" id="fw-rule-smtp" checked>
+                                <span class="slider"></span>
+                            </label>
+                            <div class="fw-rule-info">
+                                <span class="fw-port">Port 25 (SMTP)</span>
+                                <span class="fw-desc">Mail transfers - NovaMail internal server</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="fw-blacklist-box">
+                        <h4>Intrusion Blacklist</h4>
+                        <p class="fw-sm-text">Enter specific IPs flagged by Threat Intel to drop their traffic instantly.</p>
+                        <div class="blacklist-input-row">
+                            <input type="text" id="fw-ip-input" placeholder="e.g., 185.220.101.4" class="cyber-input">
+                            <button class="btn btn-purple" id="fw-add-ip-btn">BLACKLIST</button>
+                        </div>
+                        <div class="blacklist-tags" id="fw-blacklist-tags">
+                            <!-- IPs go here -->
+                        </div>
+                    </div>
+
+                    <div class="fw-run-panel">
+                        <button class="btn btn-success btn-lg btn-block" id="fw-start-sim-btn">ENGAGE TRAFFIC SIMULATOR</button>
+                    </div>
+                </div>
+
+                <!-- Simulation Visualizer (Right) -->
+                <div class="fw-visualizer">
+                    <div class="vis-header">
+                        <span class="text-cyan">WAN (INTERNET)</span>
+                        <div class="vis-flow-indicator">&rarr;&rarr;&rarr;</div>
+                        <span class="text-purple">FIREWALL FILTER</span>
+                        <div class="vis-flow-indicator">&rarr;&rarr;&rarr;</div>
+                        <span class="text-success">LAN (NOVACORP)</span>
+                    </div>
+
+                    <div class="vis-board" id="fw-grid-board">
+                        <div class="fw-gate-line"></div>
+                        <!-- Canvas overlay or floaters -->
+                        <div class="packets-container" id="fw-packets-container">
+                            <!-- Packets will float horizontally -->
+                            <div class="vis-waiting-msg" id="fw-wait-msg">Firewall Idle. Click 'ENGAGE TRAFFIC SIMULATOR' to begin packet filtration.</div>
+                        </div>
+                    </div>
+
+                    <div class="vis-footer">
+                        <div class="packet-legend">
+                            <span class="legend-item"><span class="legend-dot green"></span> Valid Packet</span>
+                            <span class="legend-item"><span class="legend-dot red"></span> Attack Packet</span>
+                        </div>
+                        <div class="packet-stats">
+                            <span>Blocked: <strong id="fw-stat-blocked">0</strong></span>
+                            <span>Allowed: <strong id="fw-stat-allowed">0</strong></span>
+                            <span>Intrusions: <strong id="fw-stat-intrusions" class="text-danger">0</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. PASSWORD SENTINEL LEVEL -->
+        <section class="screen view-game view-passwords hidden" id="screen-passwords">
+            <div class="password-layout">
+                <!-- Sandbox 1: Password Strength Tester -->
+                <div class="pw-sandbox-panel">
+                    <h3>Entropy Analyzer (Sandbox 1)</h3>
+                    <p class="pw-sm-desc">Enter different passwords to see how long it takes a botnet brute-forcing rig to crack them.</p>
+                    
+                    <div class="pw-tester-card">
+                        <div class="pw-input-wrapper">
+                            <input type="password" id="pw-test-input" placeholder="Type a password to test..." class="cyber-input">
+                            <button class="btn btn-sm btn-secondary" id="pw-toggle-visible">SHOW</button>
+                        </div>
+
+                        <!-- Gauge/Crack Indicators -->
+                        <div class="pw-strength-meter">
+                            <div class="strength-fill" id="pw-strength-bar"></div>
+                        </div>
+                        <div class="pw-verdict" id="pw-verdict-label">WEAK PASSWORD</div>
+
+                        <div class="pw-stats-grid">
+                            <div class="pw-stat-item">
+                                <div class="pw-stat-lbl">Entropy Rating</div>
+                                <div class="pw-stat-val text-cyan" id="pw-stat-entropy">0 bits</div>
+                            </div>
+                            <div class="pw-stat-item">
+                                <div class="pw-stat-lbl">Brute-Force Speed</div>
+                                <div class="pw-stat-val">100 Billion / sec</div>
+                            </div>
+                            <div class="pw-stat-item full-width">
+                                <div class="pw-stat-lbl">Estimated Crack Time</div>
+                                <div class="pw-stat-val text-danger" id="pw-stat-time">Instantaneous</div>
+                            </div>
+                        </div>
+
+                        <div class="pw-feedback" id="pw-feedback-tips">
+                            <p class="text-muted">Type something above to inspect structural strengths/weaknesses.</p>
+                        </div>
+                    </div>
+
+                    <div class="pw-instruction-card">
+                        <h4>Security Sandbox Rules</h4>
+                        <ul>
+                            <li>Longer is better: Length protects exponentially against brute-forcing.</li>
+                            <li>Include symbols, numbers, upper and lower case letters.</li>
+                            <li>Avoid dictionary words or sequential characters (e.g., `password`, `12345`).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Sandbox 2: OSINT exploit lock screen -->
+                <div class="pw-osint-panel">
+                    <h3>Credential Recovery Simulator (Sandbox 2)</h3>
+                    <p class="pw-sm-desc">You are auditing employee "Mark Jenkins". He wrote down hints and left profile clues. Exploit them to bypass his security lock.</p>
+
+                    <div class="osint-desk">
+                        <!-- Desktop sticky notes -->
+                        <div class="osint-evidence-grid">
+                            <div class="sticky-note">
+                                <strong>Mark's Trash Bin Clues:</strong>
+                                <ul>
+                                    <li>Mark's birth year: <strong>1984</strong></li>
+                                    <li>Golden Retriever's name: <strong>"Buster"</strong></li>
+                                    <li>Favorite football team: <strong>"Giants"</strong></li>
+                                    <li>Mark uses his dog's name, team, and birth year in varying combinations.</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="terminal-clue-card">
+                                <div class="system-header">Lockscreen Sentinel</div>
+                                <div class="system-display">
+                                    <div class="sys-msg text-warning">NovaCorp Internal Admin Gateway</div>
+                                    <div class="sys-user">USERID: mjenkins@novacorp.com</div>
+                                    <div class="sys-hint">HINT: Dog Name (CamelCase) + Favorite Team (ALL CAPS) + Birth Year</div>
+                                </div>
+                                <div class="sys-input-row">
+                                    <input type="text" id="osint-pass-input" placeholder="Enter guessed password..." class="cyber-input">
+                                    <button class="btn btn-cyan" id="osint-submit-btn">BYPASS</button>
+                                </div>
+                                <div class="sys-error-msg text-danger hidden" id="osint-error-lbl">CREDENTIALS INVALID. ACCOUNT LOCK IN 3 TRIES.</div>
+                            </div>
+                        </div>
+                        
+                        <div class="osint-educational-info">
+                            <h4>The Danger of OSINT (Open Source Intelligence)</h4>
+                            <p>Hackers gather details from social media profiles, public directories, and discarded items to guess credentials. Never base passwords on personal information!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. SOCIAL ENGINEERING LEVEL -->
+        <section class="screen view-game view-social hidden" id="screen-social">
+            <div class="social-layout">
+                <!-- Contacts list -->
+                <div class="social-sidebar">
+                    <div class="social-sb-header">NovaChat Enterprise</div>
+                    <div class="contact-list">
+                        <div class="contact-item active" id="contact-suspect">
+                            <div class="contact-avatar select-red">?</div>
+                            <div class="contact-info">
+                                <span class="contact-name" id="social-contact-name">External Contractor</span>
+                                <span class="contact-status status-online">Connected</span>
+                            </div>
+                        </div>
+                        <div class="contact-item disabled">
+                            <div class="contact-avatar">IT</div>
+                            <div class="contact-info">
+                                <span class="contact-name">IT Helpdesk</span>
+                                <span class="contact-status text-muted">Offline</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="social-prompt-card">
+                        <h4>Security Prompt</h4>
+                        <p>Evaluate conversational hints. Social engineers use pretexting (impersonating authority), urgency, or baiting (offering rewards) to trick you.</p>
+                    </div>
+                </div>
+
+                <!-- Chat Area -->
+                <div class="chat-container">
+                    <div class="chat-header">
+                        <span class="chat-title" id="social-chat-title">Chatting with: external.support.temp@novacorp-vendor.com</span>
+                    </div>
+
+                    <!-- Scrollable messages -->
+                    <div class="chat-messages" id="social-chat-messages">
+                        <!-- Messages go here dynamically -->
+                    </div>
+
+                    <!-- Interactive Dialogue Options -->
+                    <div class="chat-input-area">
+                        <div class="chat-options-label">Select Response:</div>
+                        <div class="chat-options-list" id="social-options-list">
+                            <!-- Action items dynamic -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. SECURITY REFERENCE ARCHIVE -->
+        <section class="screen view-library hidden" id="screen-library">
+            <div class="library-header">
+                <h2>SECURITY ARCHIVE & ENCYCLOPEDIA</h2>
+                <p>Read explanations of core security concepts, attacks, and defense vectors.</p>
+            </div>
+
+            <div class="library-grid">
+                <div class="lib-card">
+                    <h3>Phishing</h3>
+                    <p>Phishing is a social engineering attack where criminals send fraudulent messages designed to trick a person into revealing sensitive information or deploying malicious software (like ransomware) on the victim's infrastructure.</p>
+                    <span class="badge badge-cyan">Defense: Double check email domain names, never click unexpected links, check full headers.</span>
+                </div>
+                <div class="lib-card">
+                    <h3>Social Engineering</h3>
+                    <p>Social engineering is the psychological manipulation of people into performing actions or divulging confidential information. Types include Pretexting (acting as a technician/boss), Baiting (offering free items), and Phishing.</p>
+                    <span class="badge badge-danger">Defense: Always verify identity through an official secondary channel before giving info.</span>
+                </div>
+                <div class="lib-card">
+                    <h3>Firewalls & Ports</h3>
+                    <p>A firewall is a network security device that monitors incoming and outgoing network traffic and decides whether to allow or block specific traffic based on a defined set of security rules. Ports (like HTTP 80, SSH 22) route traffic to specific applications.</p>
+                    <span class="badge badge-purple">Defense: Keep unused ports closed, block suspicious IP ranges immediately, use stateful inspections.</span>
+                </div>
+                <div class="lib-card">
+                    <h3>Password Strength</h3>
+                    <p>Password security is dependent on entropy (randomness). A dictionary word is immediately crackable by dictionary attacks. Short passwords, even with symbols, fall quickly to brute-forcing. A multi-word passphrase is often much stronger and easier to remember.</p>
+                    <span class="badge badge-warning">Defense: Use passphrases (16+ chars), use a password manager, enable Multi-Factor Authentication (MFA).</span>
+                </div>
+            </div>
+
+            <div class="library-footer">
+                <button class="btn btn-primary" id="library-back-btn">RETURN TO MISSION CONTROL</button>
+            </div>
+        </section>
+
+        <!-- 8. DEBRIEF / MISSION COMPLETED CERTIFICATE -->
+        <section class="screen view-debrief hidden" id="screen-debrief">
+            <div class="debrief-container">
+                <div class="debrief-success-badge">MISSION COMPLETED</div>
+                <h2 id="debrief-title">CYBER DEFENDER EVALUATION</h2>
+                
+                <div class="debrief-grid">
+                    <div class="debrief-score-card">
+                        <div class="debrief-lbl">FINAL EVALUATION</div>
+                        <div class="debrief-val" id="debrief-final-score">00000</div>
+                        <div class="debrief-rank text-cyan" id="debrief-rank-name">CYBER SECURITY ANALYST</div>
+                    </div>
+
+                    <div class="debrief-stats-card">
+                        <h3>Sector Clearance Report</h3>
+                        <ul class="debrief-metrics">
+                            <li>Phishing Mitigation: <strong id="debrief-stat-phishing">Clear</strong></li>
+                            <li>Firewall Hardening: <strong id="debrief-stat-firewall">Clear</strong></li>
+                            <li>Credential Shielding: <strong id="debrief-stat-passwords">Clear</strong></li>
+                            <li>Social Attack Mitigations: <strong id="debrief-stat-social">Clear</strong></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Certificate Display Card -->
+                <div class="certificate-frame" id="certificate-print-area">
+                    <div class="cert-border">
+                        <div class="cert-watermark">CYBERSHIELD</div>
+                        <div class="cert-header">CERTIFICATE OF MITIGATION COMPLIANCE</div>
+                        <p class="cert-text">This certifies that the Security Operations analyst has successfully neutralized active threats across all monitored vector spaces, maintaining integrity metrics above threshold requirements.</p>
+                        <div class="cert-name" id="cert-eval-name">CYBER THREAT DEFENDER: LEVEL ALPHA</div>
+                        <div class="cert-footer">
+                            <div>DATE: <span id="cert-date">2026-05-22</span></div>
+                            <div>ISSUER: NOVACORP CENTRAL SOC</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="debrief-actions">
+                    <button class="btn btn-purple" id="debrief-print-btn">
+                        DOWNLOAD CERTIFICATE
+                        <svg viewBox="0 0 24 24" width="18" height="18" class="btn-icon-right"><path fill="currentColor" d="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" /></svg>
+                    </button>
+                    <button class="btn btn-primary" id="debrief-restart-btn">START NEW CAMPAIGN</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- POPUP MODALS: FEEDBACK POPUP -->
+    <div class="modal-backdrop hidden" id="modal-feedback-backdrop">
+        <div class="cyber-modal">
+            <div class="modal-header" id="modal-feedback-header">
+                <span class="modal-title" id="modal-feedback-title">THREAT DEBRIEF</span>
+            </div>
+            <div class="modal-body" id="modal-feedback-body">
+                <!-- Dynamic evaluation text and security tips -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="modal-feedback-ok-btn">ACKNOWLEDGE & CONTINUE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/modules/phishing.js"></script>
+    <script src="js/modules/firewall.js"></script>
+    <script src="js/modules/passwords.js"></script>
+    <script src="js/modules/social.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
